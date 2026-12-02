@@ -13,15 +13,18 @@ const path = require('path');
 const DARK_1 = 'rgb(94, 153, 253)'; // #5e99fd
 const LIGHT_1 = 'rgb(39, 87, 168)'; // #2757a8
 
-(async () => {
+const CUSTOM_1 = 'rgb(255, 0, 0)'; // a site's own :root { --rp-1: red; }
+
+// Colors of a level-1 bracket before and after the switch to light.
+async function run(b, extraCss) {
   const ext = path.resolve(__dirname, '..', '_extensions', 'rainbow-parens');
   const page = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'rp-')), 'p.html');
   fs.writeFileSync(page, '<!doctype html><html><head>' +
     '<style>body{background:#191919} html[data-palette="light"] body{background:#fff}</style>' +
     '<link rel="stylesheet" href="file://' + path.join(ext, 'rainbow-parens.css') + '">' +
+    '<style>' + extraCss + '</style>' +
     '<script src="file://' + path.join(ext, 'rainbow-parens.js') + '"></script></head>' +
     '<body class="quarto-dark reveal-viewport"><span id="b" class="rp-d1">(</span></body></html>');
-  const b = await chromium.launch();
   const p = await b.newPage();
   await p.goto('file://' + page);
   const color = () => p.evaluate(() => getComputedStyle(document.getElementById('b')).color);
@@ -29,7 +32,18 @@ const LIGHT_1 = 'rgb(39, 87, 168)'; // #2757a8
   await p.evaluate(() => document.documentElement.setAttribute('data-palette', 'light'));
   await p.waitForTimeout(100);
   const after = await color();
+  await p.close();
+  return { before, after };
+}
+
+(async () => {
+  const b = await chromium.launch();
+  const plain = await run(b, '');
+  // A light-palette override on :root must survive the switch.
+  const custom = await run(b, ':root { --rp-1: red; }');
   await b.close();
-  console.log(JSON.stringify({ before, after }));
-  process.exit(before === DARK_1 && after === LIGHT_1 ? 0 : 1);
+  console.log(JSON.stringify({ plain, custom }));
+  const ok = plain.before === DARK_1 && plain.after === LIGHT_1 &&
+    custom.after === CUSTOM_1;
+  process.exit(ok ? 0 : 1);
 })();
