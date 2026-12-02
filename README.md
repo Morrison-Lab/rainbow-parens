@@ -4,7 +4,7 @@ A [Quarto](https://quarto.org/) extension that colors each pair of matching brac
 so a reader can see at a glance which `(` closes which `)`.
 It colors brackets in math and in code blocks of every language Quarto highlights (R, Python, Racket and the rest).
 PDF and other non-HTML output is unchanged.
-In revealjs slides only code is colored, because Quarto typesets slide math with MathJax 2 (see [Limits](#limits)).
+It works in revealjs slides as well as HTML pages (with Quarto 1.11; see [Limits](#limits)).
 
 ## Installation
 
@@ -72,7 +72,8 @@ checking every pair of colors, not only neighbors:
   and Bootstrap's darkly `#222222`, its code background `#303030` and the slides' `#1c1e20` for the dark palette (4.65 to 9.68).
 
 The dark palette applies under Quarto's dark theme (`body.quarto-dark`) and the dark slide theme of the lab's qwt template (`body.qwt-dark`).
-On any other page, the script checks the page background whenever the body's or root's class changes,
+On any other page, the script checks the page background whenever an attribute of the body or root changes
+(a class, or an attribute such as the `data-palette` that a slide theme picker sets),
 and adds `rp-dark`, which also selects the dark palette, while the background is dark (relative luminance below 0.179);
 so a site with a single dark theme such as `theme: darkly` gets the dark palette too.
 Override a color by setting `--rp-1` to `--rp-4` in your own stylesheet.
@@ -92,11 +93,10 @@ A page that later replaces `window.MathJax` with its own configuration object wo
 
 ## Limits
 
-- **revealjs math.**
-  Quarto renders slide math with MathJax 2.7.9 through reveal.js's math plugin,
-  and MathJax 2 has no render actions, so brackets in slide math keep the text color.
-  Code on slides is colored.
 - **MathJax 4 only.**
+  Quarto 1.11.9 loads MathJax 4 on HTML pages and in revealjs slides, so slide math is colored too.
+  Older Quarto releases typeset slide math with MathJax 2.7.9, which has no render actions,
+  and there brackets in slide math keep the text color.
   On a page that loads MathJax 2 or 3 itself, or KaTeX, math is not colored.
 - **Unmatched brackets.**
   A closer with no opener keeps the text color.
