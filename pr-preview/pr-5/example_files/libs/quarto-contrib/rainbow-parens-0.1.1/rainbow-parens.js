@@ -270,6 +270,9 @@
       lum = luminance(getComputedStyle(document.documentElement).backgroundColor);
     }
     body.classList.toggle("rp-dark", lum !== null && lum < DARK_LUMINANCE);
+    // A light background wins over a dark-theme class that stays on the
+    // body, as quarto-dark does on a deck switched to a light palette.
+    body.classList.toggle("rp-light", lum !== null && lum >= DARK_LUMINANCE);
   }
 
   function watchTheme() {
