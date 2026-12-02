@@ -76,6 +76,8 @@ On any other page, the script checks the page background whenever an attribute o
 (a class, or an attribute such as the `data-palette` that a slide theme picker sets),
 and adds `rp-dark`, which also selects the dark palette, while the background is dark (relative luminance below 0.179);
 so a site with a single dark theme such as `theme: darkly` gets the dark palette too.
+While the background is light it adds `rp-light`, which selects the light palette even under a dark-theme class,
+as on a deck whose theme picker switches to a light palette and leaves `body.quarto-dark` in place.
 Override a color by setting `--rp-1` to `--rp-4` in your own stylesheet.
 In print and in the forced-colors (high-contrast) mode, brackets keep the text color.
 
