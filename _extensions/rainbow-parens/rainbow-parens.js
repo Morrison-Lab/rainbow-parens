@@ -270,14 +270,20 @@
       lum = luminance(getComputedStyle(document.documentElement).backgroundColor);
     }
     body.classList.toggle("rp-dark", lum !== null && lum < DARK_LUMINANCE);
+    // A light background wins over a dark-theme class that stays on the
+    // body, as quarto-dark does on a deck switched to a light palette.
+    body.classList.toggle("rp-light", lum !== null && lum >= DARK_LUMINANCE);
   }
 
   function watchTheme() {
     syncDark();
-    // Theme pickers change the class of the body or of the root element.
+    // Theme pickers change an attribute of the body or of the root element:
+    // Quarto's toggle a class, the lab's slide picker data-palette, others
+    // data-theme, data-bs-theme or style. Watch every attribute, since
+    // syncDark only reads a computed color and toggles one class.
     var observer = new MutationObserver(syncDark);
     [document.body, document.documentElement].forEach(function (el) {
-      observer.observe(el, { attributes: true, attributeFilter: ["class"] });
+      observer.observe(el, { attributes: true });
     });
   }
 
