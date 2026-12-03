@@ -10,7 +10,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const DARK_1 = 'rgb(94, 153, 253)'; // #5e99fd
+const DARK_1 = 'rgb(96, 164, 255)'; // #60a4ff
 const LIGHT_1 = 'rgb(39, 87, 168)'; // #2757a8
 
 const CUSTOM_1 = 'rgb(255, 0, 0)'; // a site's own :root { --rp-1: red; }

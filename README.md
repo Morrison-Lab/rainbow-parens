@@ -52,24 +52,24 @@ After the fourth level the colors start again.
 ## Colors
 
 Each theme has its own palette of four colors, one per nesting level.
-Both palettes were chosen with the palette validator from Anthropic's `dataviz` skill,
-checking every pair of colors, not only neighbors:
+Both palettes were checked on every pair of colors, not only neighbors:
 
 | Level | Light theme | Dark theme |
 |-------|-------------|------------|
-| 1 | `#2757a8` blue | `#5e99fd` blue |
+| 1 | `#2757a8` blue | `#60a4ff` blue |
 | 2 | `#84550f` brown | `#ebb678` sand |
-| 3 | `#aa0970` magenta | `#ff609c` pink |
+| 3 | `#aa0970` magenta | `#fd7497` pink |
 | 4 | `#8e2dee` violet | `#4cd9d2` aqua |
 
 - **Color vision deficiency.**
-  The worst pair under simulated protanopia or deuteranopia is OKLab ΔE 10.6 (light) and 9.7 (dark), above the validator's target of 8.
+  The worst pair under simulated protanopia or deuteranopia (Machado et al. 2009) is OKLab ΔE 10.6 (light) and 9.0 (dark), above the target of 8.
 - **Normal vision.**
-  The closest pair is ΔE 19.5 (light) and 19.1 (dark), above the floor of 15.
+  The closest pair is ΔE 19.5 (light) and 17.4 (dark), above the floor of 15.
 - **Contrast.**
   Every color reaches the WCAG text contrast of 4.5:1 on each background it is meant for:
-  white, the off-white `#f5f2ea` and parchment `#f1e8d0` page tints and their code backgrounds for the light palette (4.57 to 7.04),
-  and Bootstrap's darkly `#222222`, its code background `#303030` and the slides' `#1c1e20` for the dark palette (4.65 to 9.68).
+  white, the off-white `#f5f2ea` and parchment `#f1e8d0` page tints and the code backgrounds `#f1f3f5`, `#f8f9fa`, `#f8f6f0` and `#faf5e8` for the light palette (4.57 to 7.04),
+  and Bootstrap's darkly `#222222`, the code backgrounds `#303030` and `#373737`, and the slide backgrounds `#191919` and `#1c1e20` for the dark palette (4.60 to 10.18).
+  These are the backgrounds the lds site and decks use in each of their themes, measured on the rendered pages.
 
 The dark palette applies under Quarto's dark theme (`body.quarto-dark`) and the dark slide theme of the lab's qwt template (`body.qwt-dark`).
 On any other page, the script checks the page background whenever an attribute of the body or root changes
