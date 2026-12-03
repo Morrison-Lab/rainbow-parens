@@ -37,6 +37,21 @@ body.rp-dark {
   --rp-4: #4cd9d2; /* aqua */
 }
 
+/*
+ * A page whose background the script finds light (body.rp-light) gets the
+ * light palette even under a dark-theme class: a slide theme picker can
+ * switch a deck to a light palette and leave body.quarto-dark in place.
+ * Same specificity as the rule above, so this later rule wins. It inherits
+ * the :root values rather than restating them, so a palette a site sets on
+ * :root still applies.
+ */
+body.rp-light {
+  --rp-1: inherit;
+  --rp-2: inherit;
+  --rp-3: inherit;
+  --rp-4: inherit;
+}
+
 .rp-d1 { color: var(--rp-1) !important; }
 .rp-d2 { color: var(--rp-2) !important; }
 .rp-d3 { color: var(--rp-3) !important; }
