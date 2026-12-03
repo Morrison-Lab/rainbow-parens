@@ -5,6 +5,9 @@
  * rainbow-parens.css's last color (four). An opener and its closer share
  * a depth, whatever their shapes, so the half-open interval [0, 1) pairs
  * its [ with its ). A closer with no opener before it keeps the text color.
+ * By default an innermost pair, one that holds no other pair, keeps the
+ * text color too, so in f(g(x)) only the outer pair is colored; the
+ * setting innermost: color colors every pair.
  * The invisible fences of \left. and \right. are not colored, but they
  * still open and close a level, so cases and set-builder braces pair up.
  *
@@ -37,11 +40,15 @@
   function settings() {
     var meta = document.querySelector('meta[name="rainbow-parens"]');
     if (!meta) {
-      return { math: true, code: ["*"] };
+      return { math: true, code: ["*"], plainInnermost: true };
     }
     var code = (meta.getAttribute("data-code") || "").toLowerCase()
       .split(/\s+/).filter(Boolean);
-    return { math: meta.getAttribute("data-math") !== "false", code: code };
+    return {
+      math: meta.getAttribute("data-math") !== "false",
+      code: code,
+      plainInnermost: meta.getAttribute("data-innermost") !== "color",
+    };
   }
 
   function levelClass(depth) {
@@ -71,14 +78,61 @@
     return kids[kids.length - 1] === node ? "close" : null;
   }
 
-  function colorMath(root) {
+  // Tracks open bracket pairs. A pair's class is decided when it closes,
+  // since only then is it known whether it holds another pair: with
+  // plainInnermost, a pair that holds none keeps the text color.
+  // mark(item, cls) applies a class to one recorded bracket.
+  function PairStack(plainInnermost, mark) {
+    var stack = [];
+    function finish(entry, closer) {
+      if (plainInnermost && !entry.hasChild) {
+        return;
+      }
+      var cls = levelClass(entry.depth);
+      if (entry.opener) {
+        mark(entry.opener, cls);
+      }
+      if (closer) {
+        mark(closer, cls);
+      }
+    }
+    return {
+      // opener is null for an invisible fence such as \left.
+      open: function (opener) {
+        if (stack.length) {
+          stack[stack.length - 1].hasChild = true;
+        }
+        stack.push({ opener: opener, depth: stack.length + 1, hasChild: false });
+      },
+      // closer is null for an invisible fence such as \right.
+      // Returns false, closing nothing, when no pair is open.
+      close: function (closer) {
+        var entry = stack.pop();
+        if (!entry) {
+          return false;
+        }
+        finish(entry, closer);
+        return true;
+      },
+      // An opener with no closer is colored as if closed at the end.
+      end: function () {
+        while (stack.length) {
+          finish(stack.pop(), null);
+        }
+      },
+    };
+  }
+
+  function colorMath(root, plainInnermost) {
     // MathJax.typeset() re-runs document actions over all math on the page;
     // a compiled tree only needs coloring once.
     if (!root || root.rainbowParens) {
       return;
     }
     root.rainbowParens = true;
-    var stack = [];
+    // A bracket inside an explicit color is recorded as null, so it still
+    // counts for nesting but keeps the author's color.
+    var pairs = PairStack(plainInnermost, addClass);
     function walk(node, colored) {
       if (!node) {
         return;
@@ -90,19 +144,13 @@
         var text = node.getText();
         var fence = invisibleFence(node);
         if (fence === "open") {
-          stack.push(text);
+          pairs.open(null);
         } else if (fence === "close") {
-          stack.pop();
+          pairs.close(null);
         } else if (OPEN[text]) {
-          stack.push(text);
-          if (!inColor) {
-            addClass(node, levelClass(stack.length));
-          }
-        } else if (CLOSE[text] && stack.length) {
-          if (!inColor) {
-            addClass(node, levelClass(stack.length));
-          }
-          stack.pop();
+          pairs.open(inColor ? null : node);
+        } else if (CLOSE[text]) {
+          pairs.close(inColor ? null : node);
         }
         return;
       }
@@ -112,6 +160,7 @@
       }
     }
     walk(root, false);
+    pairs.end();
   }
 
   function installMathJax() {
@@ -133,16 +182,18 @@
     mj.options.renderActions.rainbowParens = [
       25,
       function (doc) {
-        if (!settings().math) {
+        var s = settings();
+        if (!s.math) {
           return;
         }
         for (var item of doc.math) {
-          colorMath(item.root);
+          colorMath(item.root, s.plainInnermost);
         }
       },
       function (math) {
-        if (settings().math) {
-          colorMath(math.root);
+        var s = settings();
+        if (s.math) {
+          colorMath(math.root, s.plainInnermost);
         }
       },
     ];
@@ -163,13 +214,23 @@
     return false;
   }
 
-  function colorCode(code) {
+  function colorCode(code, plainInnermost) {
     var walker = document.createTreeWalker(code, NodeFilter.SHOW_TEXT);
     var texts = [];
     while (walker.nextNode()) {
       texts.push(walker.currentNode);
     }
-    var depth = 0;
+    // Each matched bracket gets a span now and its level class when its
+    // pair closes; a span left without one keeps the text color.
+    var pairs = PairStack(plainInnermost, function (span, cls) {
+      span.classList.add(cls);
+    });
+    function bracketSpan(ch) {
+      var span = document.createElement("span");
+      span.className = "rp";
+      span.textContent = ch;
+      return span;
+    }
     texts.forEach(function (textNode) {
       if (skipped(textNode.parentNode, code) || !/[()[\]{}]/.test(textNode.data)) {
         return;
@@ -179,22 +240,22 @@
       var s = textNode.data;
       for (var i = 0; i < s.length; i++) {
         var ch = s[i];
-        var cls = null;
+        var span = null;
         if (OPEN[ch]) {
-          depth += 1;
-          cls = levelClass(depth);
-        } else if (CLOSE[ch] && depth > 0) {
-          cls = levelClass(depth);
-          depth -= 1;
+          span = bracketSpan(ch);
+          pairs.open(span);
+        } else if (CLOSE[ch]) {
+          span = bracketSpan(ch);
+          if (!pairs.close(span)) {
+            // A closer with no opener: leave it as plain text.
+            span = null;
+          }
         }
-        if (cls) {
+        if (span) {
           if (buf) {
             frag.appendChild(document.createTextNode(buf));
             buf = "";
           }
-          var span = document.createElement("span");
-          span.className = "rp " + cls;
-          span.textContent = ch;
           frag.appendChild(span);
         } else {
           buf += ch;
@@ -205,6 +266,7 @@
       }
       textNode.parentNode.replaceChild(frag, textNode);
     });
+    pairs.end();
   }
 
   // Whether a code block is in one of the languages, ignoring case.
@@ -221,7 +283,8 @@
   }
 
   function colorAllCode() {
-    var langs = settings().code;
+    var s = settings();
+    var langs = s.code;
     if (!langs.length) {
       return;
     }
@@ -235,7 +298,7 @@
         return;
       }
       code.setAttribute("data-rainbow-parens", "");
-      colorCode(code);
+      colorCode(code, s.plainInnermost);
     });
   }
 
@@ -300,5 +363,9 @@
   }
 
   // Exposed for tests.
-  window.rainbowParens = { colorCode: colorCode, colorMath: colorMath };
+  window.rainbowParens = {
+    colorCode: colorCode,
+    colorMath: colorMath,
+    PairStack: PairStack,
+  };
 })();
