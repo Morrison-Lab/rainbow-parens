@@ -30,6 +30,7 @@ The optional settings narrow it:
 rainbow-parens:
   math: true          # color brackets in math (default true)
   code: [r, racket]   # only these code languages; true (default) for all, false for none
+  innermost: plain    # plain (default): a pair holding no other pair keeps the text color; color: color it too
 ```
 
 `rainbow-parens: false` turns the extension off for one page.
@@ -47,6 +48,11 @@ A value that is none of these stops the render with an error.
   Plain output blocks, whose brackets need not balance, are left alone.
 
 A closer with no opener before it keeps the text color.
+By default an innermost pair, one that holds no other pair, keeps the text color too,
+so in `f(g(h(x)))` the parentheses of `h(x)` are plain, a lone `(x)` is plain,
+and only the pairs that hold another pair are colored.
+Colors still count depth from the outside, so the outermost pair is always the first color.
+Set `innermost: color` to color every pair.
 After the fourth level the colors start again.
 
 ## Colors
